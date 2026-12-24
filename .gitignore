@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+package-lock.json
+
+# secrets & sample data
+.env
+.env.*
+*.secret
+samples/real-*.txt
+samples/real-*.html
+
+# logs & os
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editors
+.idea/
+.vscode/
+*.swp
+
+# exports generated locally
+synopsis-*.html
+synopsis-*.pdf

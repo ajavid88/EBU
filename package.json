@@ -1,0 +1,13 @@
+{
+  "name": "ebu-synopsis-parser",
+  "version": "1.0.0",
+  "description": "Parser for EBU Transmission Synopsis documents (HTML/escaped text) with Iran time, dark theme, and delivery mode detection.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  },
+  "license": "MIT"
+}
