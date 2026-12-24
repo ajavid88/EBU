@@ -81,7 +81,6 @@ function parseSynopsis(rawInput) {
   r.eventNumber = (text.match(/Event number:\s*([^\n]+)/i) || [])[1] || null;
   r.event = (text.match(/Event:\s*([^\n]+)/i) || [])[1] || null;
 
-  // Header body: lines between "Event:" and next section label
   const eventIdx = lines.findIndex(l => /^Event:/i.test(l));
   let bodyLines = [];
   if (eventIdx >= 0) {
@@ -168,19 +167,30 @@ function parseRoutingDetails(text) {
   const section = text.slice(routingIdx, end);
   const lines = section.split('\n').map(l => l.trim()).filter(l => l);
 
+  const hasMarkers = lines.some(l =>
+    /^--$/.test(l) ||
+    /^---$/.test(l) ||
+    /^\*\*MAIN\*\*$/i.test(l) ||
+    /^\*BU\*$/i.test(l) ||
+    /^Backup$/i.test(l)
+  );
+
+  // Simple mode: just a list of routing lines with no markers
+  if (!hasMarkers) {
+    const primary = lines.filter(l => !/^Routing:/i.test(l));
+    return { base: null, primary: primary, backup: [], output: [], notes: [] };
+  }
+
+  // Structured mode: phases separated by markers
   let base = null;
   let phase = 'header';
   const primary = [], backup = [], output = [], notes = [];
 
   for (const line of lines) {
     if (/^Routing:/i.test(line)) { phase = 'header'; continue; }
-
     if (/^--$/.test(line)) { phase = 'notes'; continue; }
-
-    // New-format markers
     if (/^\*\*MAIN\*\*$/i.test(line)) { phase = 'primary'; continue; }
     if (/^\*BU\*$/i.test(line)) { phase = 'backup'; continue; }
-
     if (/^---$/.test(line)) {
       if (phase === 'notes') phase = 'primary';
       else if (phase === 'primary') phase = 'backup';
@@ -188,17 +198,19 @@ function parseRoutingDetails(text) {
       continue;
     }
     if (/^Backup$/i.test(line)) { phase = 'backup'; continue; }
-
     if (/^(Source:|HB to set|Output on)/i.test(line)) { notes.push(line); continue; }
 
-    if (phase === 'header' && !base) { base = line; continue; }
-
     if (phase === 'notes') {
-      if (/ZZEBU\//i.test(line)) { phase = 'primary'; primary.push(line); }
-      else notes.push(line);
+      if (/ZZEBU\//i.test(line)) {
+        phase = 'primary';
+        primary.push(line);
+      } else {
+        notes.push(line);
+      }
       continue;
     }
 
+    if (phase === 'header' && !base) { base = line; continue; }
     if (phase === 'primary') primary.push(line);
     else if (phase === 'backup') backup.push(line);
     else if (phase === 'output') output.push(line);
@@ -215,6 +227,15 @@ function parseDistribution(text) {
   const blocks = [];
   let current = null;
 
+  const HEADER_TYPES = {
+    'resource': 'resource',
+    'satellite': 'satellite',
+    'fiber circuit': 'fiber',
+    'ip': 'ip',
+    'circuit': 'circuit',
+    'stream': 'stream'
+  };
+
   for (const line of lines) {
     if (!line.includes('\t')) continue;
     const parts = line.split('\t');
@@ -222,13 +243,12 @@ function parseDistribution(text) {
     const key = parts[0].trim();
     const value = parts.slice(1).join('\t').trim();
 
-    const isResource = key.toLowerCase() === 'resource';
-    const isSatellite = key.toLowerCase() === 'satellite';
+    const headerType = HEADER_TYPES[key.toLowerCase()];
 
-    if (isResource || isSatellite) {
+    if (headerType) {
       if (current) blocks.push(current);
       current = {
-        type: isSatellite ? 'satellite' : 'resource',
+        type: headerType,
         title: value,
         fields: {}
       };

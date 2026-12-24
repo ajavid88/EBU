@@ -12,6 +12,8 @@
     --pill-bg: #dbeafe; --pill-text: #1e40af;
     --card-border: #e5e7eb; --card-bg: #f9fafb;
     --sat-border: #86efac; --sat-bg: #f0fdf4; --sat-text: #166534;
+    --fiber-border: #a5b4fc; --fiber-bg: #eef2ff; --fiber-text: #3730a3;
+    --ip-border: #fcd34d; --ip-bg: #fefce8; --ip-text: #854d0e;
     --cred-bg: #fef3c7; --cred-border: #f59e0b; --cred-text: #92400e;
     --cp-bg: #dbeafe; --cp-text: #1e40af;
     --cb-bg: #fef3c7; --cb-text: #92400e;
@@ -33,6 +35,8 @@
     --pill-bg: #1e3a8a; --pill-text: #bfdbfe;
     --card-border: #334155; --card-bg: #1e293b;
     --sat-border: #166534; --sat-bg: #0f2a1a; --sat-text: #86efac;
+    --fiber-border: #3730a3; --fiber-bg: #1e1b4b; --fiber-text: #a5b4fc;
+    --ip-border: #854d0e; --ip-bg: #2a2410; --ip-text: #fcd34d;
     --cred-bg: #451a03; --cred-border: #d97706; --cred-text: #fcd34d;
     --cp-bg: #1e3a8a; --cp-text: #bfdbfe;
     --cb-bg: #78350f; --cb-text: #fcd34d;
@@ -133,11 +137,19 @@
   .resource-card.satellite {
     border-color: var(--sat-border); background: var(--sat-bg);
   }
+  .resource-card.satellite h3 { color: var(--sat-text); }
+  .resource-card.fiber {
+    border-color: var(--fiber-border); background: var(--fiber-bg);
+  }
+  .resource-card.fiber h3 { color: var(--fiber-text); }
+  .resource-card.ip {
+    border-color: var(--ip-border); background: var(--ip-bg);
+  }
+  .resource-card.ip h3 { color: var(--ip-text); }
   .resource-card h3 {
     margin: 0 0 10px; font-size: 13px; color: var(--heading);
     font-family: ui-monospace, monospace; word-break: break-all;
   }
-  .resource-card.satellite h3 { color: var(--sat-text); }
   .kv-row {
     display: flex; gap: 10px; padding: 4px 0; font-size: 13px;
     border-bottom: 1px dashed var(--border);
@@ -447,7 +459,6 @@
     html += '<div class="delivery-header"><span class="delivery-icon">' + icon +
             '</span><span>' + label + '</span></div>';
 
-    // Satellite details
     var satBlocks = (r.distribution || []).filter(function (b) { return b.type === 'satellite'; });
     satBlocks.forEach(function (b) {
       html += '<div class="delivery-detail">';
@@ -462,7 +473,6 @@
       html += '</div>';
     });
 
-    // SRT details
     (r.distribution || []).forEach(function (b) {
       var url = b.fields && b.fields.URL;
       if (url && /srt:\/\//i.test(url)) {
@@ -527,10 +537,7 @@
   function renderResult(r) {
     var parts = [];
 
-    // Delivery summary at the very top (before credentials)
     parts.push(renderDeliverySummary(r));
-
-    // Credentials
     parts.push(renderCredentials(r));
 
     parts.push('<h2>Header</h2>');
@@ -617,9 +624,23 @@
       var resourceCount = 0;
       r.distribution.forEach(function (block) {
         var prefix;
-        if (block.type === 'satellite') prefix = 'Satellite';
-        else { resourceCount++; prefix = 'Resource ' + resourceCount; }
-        var cardClass = 'resource-card' + (block.type === 'satellite' ? ' satellite' : '');
+        var cardClass = 'resource-card';
+        if (block.type === 'satellite') {
+          prefix = 'Satellite';
+          cardClass += ' satellite';
+        } else if (block.type === 'fiber') {
+          prefix = 'Fiber Circuit';
+          cardClass += ' fiber';
+        } else if (block.type === 'ip') {
+          prefix = 'IP';
+          cardClass += ' ip';
+        } else if (block.type === 'circuit') {
+          prefix = 'Circuit';
+          cardClass += ' fiber';
+        } else {
+          resourceCount++;
+          prefix = 'Resource ' + resourceCount;
+        }
         parts.push('<div class="' + cardClass + '">');
         parts.push('<h3>' + esc(prefix) + ': ' + esc(block.title) + '</h3>');
         Object.keys(block.fields || {}).forEach(function (k) {
@@ -702,8 +723,12 @@
     '.pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; background: #dbeafe; color: #1e40af; margin-right: 4px; margin-bottom: 4px; }',
     '.resource-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #f9fafb; }',
     '.resource-card.satellite { border-color: #86efac; background: #f0fdf4; }',
-    '.resource-card h3 { margin: 0 0 10px; font-size: 13px; color: #1e3a8a; font-family: ui-monospace, monospace; word-break: break-all; }',
     '.resource-card.satellite h3 { color: #166534; }',
+    '.resource-card.fiber { border-color: #a5b4fc; background: #eef2ff; }',
+    '.resource-card.fiber h3 { color: #3730a3; }',
+    '.resource-card.ip { border-color: #fcd34d; background: #fefce8; }',
+    '.resource-card.ip h3 { color: #854d0e; }',
+    '.resource-card h3 { margin: 0 0 10px; font-size: 13px; color: #1e3a8a; font-family: ui-monospace, monospace; word-break: break-all; }',
     '.kv-row { display: flex; gap: 10px; padding: 4px 0; font-size: 13px; border-bottom: 1px dashed #e5e7eb; }',
     '.kv-row:last-child { border-bottom: none; }',
     '.kv-row .k { color: #6b7280; min-width: 110px; flex-shrink: 0; }',
